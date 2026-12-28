@@ -15,6 +15,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname === "/version.json" || url.pathname === "/sw.js") return;
 
   event.respondWith(
     fetch(event.request)
