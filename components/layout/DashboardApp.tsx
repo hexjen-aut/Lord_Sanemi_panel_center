@@ -11,9 +11,9 @@ import { Noter } from "@/components/os/Noter";
 import { Projets } from "@/components/os/Projets";
 import { Carnet } from "@/components/os/Carnet";
 import { Roue } from "@/components/os/Roue";
+import { Objectifs } from "@/components/os/Objectifs";
 import { Tout } from "@/components/os/Tout";
 import { PlanningSection } from "@/components/sections/PlanningSection";
-import { ProjectsSection } from "@/components/sections/ProjectsSection";
 import { FinanceSection } from "@/components/sections/FinanceSection";
 import { JournalSection } from "@/components/sections/JournalSection";
 import { ClientsSection } from "@/components/sections/ClientsSection";
@@ -73,7 +73,7 @@ export function DashboardApp({ userId }: { userId: string }) {
       case "finances":
         return <FinanceSection userId={userId} />;
       case "objectifs":
-        return <ProjectsSection userId={userId} />;
+        return <Objectifs userId={userId} />;
       case "bilans":
         return <JournalSection userId={userId} />;
       case "clients":

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: dark;
   --color-orange: #ff6a00;
   --color-orange-dark: #cc5200;
   --color-black: #0c0c0d;

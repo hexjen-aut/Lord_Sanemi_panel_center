@@ -82,5 +82,5 @@ export function quand(date: string | null): { texte: string; retard: boolean } {
   if (j < 0) return { texte: `En retard de ${-j} jour${j < -1 ? "s" : ""}`, retard: true };
   if (j === 0) return { texte: "Aujourd'hui", retard: false };
   if (j === 1) return { texte: "Demain", retard: false };
-  return { texte: d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), retard: false };
+  return { texte: d.toLocaleDateString("fr-FR", d.getFullYear() === auj.getFullYear() ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" }), retard: false };
 }

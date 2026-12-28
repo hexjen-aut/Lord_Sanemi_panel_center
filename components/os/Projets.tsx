@@ -154,7 +154,7 @@ export function Projets({ os }: { os: Contexte }) {
         </section>
       )}
       <a href="#objectifs" className="flex min-h-14 items-center font-semibold text-orange">
-        Mes objectifs
+        Mes objectifs, court, moyen et long terme
       </a>
 
       <Modal open={!!fiche} onClose={() => setFiche(null)} title={fiche?.id ? "Modifier le projet" : "Nouveau projet"}>

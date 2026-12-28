@@ -13,6 +13,8 @@ export interface SanemiTask {
   year: number;
 }
 
+export type Horizon = "court" | "moyen" | "long";
+
 export interface SanemiObjective {
   id: string;
   user_id: string;
@@ -20,8 +22,10 @@ export interface SanemiObjective {
   title: string;
   deadline: string | null;
   urgence: "critique" | "haute" | "normale";
+  /** null : objectif créé avant les horizons, à classer. */
+  horizon: Horizon | null;
   progress: number;
-  notes: string;
+  notes: string | null;
   created_at: string;
 }
 
