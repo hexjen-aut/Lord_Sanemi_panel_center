@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { todayStr } from "@/lib/date";
 import type { FacturationClient, FacturationItem, FacturationOrder, FacturationSettings } from "@/lib/types";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
@@ -207,12 +208,13 @@ export function FacturationSection({ userId }: { userId: string }) {
       if (!existing) {
         const amount = Number(order.amount_received) > 0 ? Number(order.amount_received) : orderTotal(order);
         await supabase.from("sanemi_transactions").insert({
-          type: "revenu",
+          type: "income",
+          date: todayStr(),
           label: `Facture — ${order.facturation_clients?.name ?? "Client"}`,
           source: "Facturation",
           amount,
           rev_type: "prevu",
-          category: "revenu",
+          category: "vente",
           related_order_id: id,
           user_id: userId,
         });

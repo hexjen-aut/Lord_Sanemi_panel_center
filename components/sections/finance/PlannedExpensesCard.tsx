@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { todayStr } from "@/lib/date";
 import type { SanemiPlannedExpense } from "@/lib/types";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -9,9 +10,10 @@ import { Button } from "@/components/ui/Button";
 import { Modal, Field, inputClass } from "@/components/ui/Modal";
 import { Loader, Empty } from "../PlanningSection";
 
+const reste = (e: SanemiPlannedExpense) => Math.max(0, Number(e.amount) - Number(e.montant_paye || 0));
 const fmt = (n: number) => `${n.toLocaleString("fr-FR")} MAD`;
 
-export function PlannedExpensesCard({ userId }: { userId: string }) {
+export function PlannedExpensesCard({ userId, onChanged }: { userId: string; onChanged: () => void }) {
   const [expenses, setExpenses] = useState<SanemiPlannedExpense[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -35,10 +37,11 @@ export function PlannedExpensesCard({ userId }: { userId: string }) {
     if (!label || !amount || !form.expected_date) return;
     const { data, error } = await supabase
       .from("sanemi_planned_expenses")
-      .insert({ label, amount, expected_date: form.expected_date, note: form.note.trim() || null })
+      .insert({ label, amount, expected_date: form.expected_date, mois: form.expected_date.slice(0, 7), note: form.note.trim() || null })
       .select()
       .single();
     if (error || !data) return;
+    onChanged();
     setExpenses((prev) => [...prev, data].sort((a, b) => a.expected_date.localeCompare(b.expected_date)));
     setForm({ label: "", amount: "", expected_date: new Date().toISOString().slice(0, 10), note: "" });
     setOpen(false);
@@ -47,24 +50,30 @@ export function PlannedExpensesCard({ userId }: { userId: string }) {
   async function deleteExpense(id: string) {
     const { error } = await supabase.from("sanemi_planned_expenses").delete().eq("id", id);
     if (error) return;
+    onChanged();
     setExpenses((prev) => prev.filter((e) => e.id !== id));
   }
 
   async function markPaid(e: SanemiPlannedExpense) {
-    const { error: txError } = await supabase.from("sanemi_transactions").insert({
-      type: "depense",
+    const { data: tx, error: txError } = await supabase.from("sanemi_transactions").insert({
+      type: "expense",
+      date: todayStr(),
       label: e.label,
-      amount: e.amount,
-      category: "projets",
+      amount: reste(e),
+      category: "divers",
       user_id: userId,
-    });
+    }).select("id").single();
     if (txError) return;
-    const { error: updError } = await supabase.from("sanemi_planned_expenses").update({ paid: true }).eq("id", e.id);
-    if (updError) return;
+    const { error: updError } = await supabase.from("sanemi_planned_expenses").update({ paid: true, montant_paye: e.amount, transaction_id: tx.id }).eq("id", e.id);
+    if (updError) {
+      await supabase.from("sanemi_transactions").delete().eq("id", tx.id);
+      return;
+    }
+    onChanged();
     setExpenses((prev) => prev.filter((x) => x.id !== e.id));
   }
 
-  const total = expenses.reduce((s, e) => s + Number(e.amount), 0);
+  const total = expenses.reduce((s, e) => s + reste(e), 0);
   const soon = (date: string) => new Date(date).getTime() - +new Date() < 7 * 864e5;
 
   return (
@@ -91,7 +100,7 @@ export function PlannedExpensesCard({ userId }: { userId: string }) {
                   <div className="text-sm">{e.label}</div>
                   <div className="mt-0.5 flex items-center gap-1.5">
                     <Badge tone={soon(e.expected_date) ? "amber" : "muted"}>{new Date(e.expected_date).toLocaleDateString("fr-FR")}</Badge>
-                    <span className="font-mono text-xs text-ink-muted">{fmt(Number(e.amount))}</span>
+                    <span className="font-mono text-xs text-ink-muted">{fmt(reste(e))}</span>
                   </div>
                 </div>
                 <Button size="sm" onClick={() => markPaid(e)}>

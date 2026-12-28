@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { todayStr } from "@/lib/date";
+import { chargerBudget, versCharge, type DonneesBudget } from "@/lib/budget/load";
+import { echeanceCharge, montantCharge } from "@/lib/budget/argent";
+import { CATEGORIES, nomCategorie } from "@/lib/budget/categories";
 import type { SanemiRecurringCharge, SanemiTransaction } from "@/lib/types";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -26,6 +30,8 @@ const PROTOCOL = [
   { title: "Épargne d'abord — virement immédiat", desc: "Hors de portée" },
   { title: "1 seul investissement projet", desc: "WennaShop → Myria → Hexjen" },
 ];
+
+const jourDe = (t: SanemiTransaction) => t.date || t.created_at.slice(0, 10);
 
 type Period = "semaine" | "mois" | "annee" | "tout";
 const PERIODS: { key: Period; label: string }[] = [
@@ -67,10 +73,10 @@ function MonthlyChart({ txs }: { txs: SanemiTransaction[] }) {
     const months = lastMonths(6);
     return months.map((m) => {
       const rev = txs
-        .filter((t) => t.type === "revenu" && t.created_at.slice(0, 7) === m.key)
+        .filter((t) => t.type === "income" && jourDe(t).slice(0, 7) === m.key)
         .reduce((s, t) => s + Number(t.amount), 0);
       const dep = txs
-        .filter((t) => t.type === "depense" && t.created_at.slice(0, 7) === m.key)
+        .filter((t) => t.type === "expense" && jourDe(t).slice(0, 7) === m.key)
         .reduce((s, t) => s + Number(t.amount), 0);
       return { ...m, rev, dep };
     });
@@ -144,6 +150,8 @@ function currentMonthKey() {
 export function FinanceSection({ userId }: { userId: string }) {
   const [txs, setTxs] = useState<SanemiTransaction[]>([]);
   const [charges, setCharges] = useState<SanemiRecurringCharge[]>([]);
+  const [budget, setBudget] = useState<DonneesBudget | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<Period>("mois");
 
@@ -152,17 +160,29 @@ export function FinanceSection({ userId }: { userId: string }) {
   const [chargeOpen, setChargeOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [revForm, setRevForm] = useState({ source: "", amount: "", type: "prevu" });
-  const [depForm, setDepForm] = useState({ label: "", amount: "", category: "besoins" });
+  const [depForm, setDepForm] = useState({ label: "", amount: "", category: "nourriture" });
   const [chargeForm, setChargeForm] = useState({ label: "", amount: "", day_of_month: "1", category: "besoins" as SanemiRecurringCharge["category"] });
 
   async function loadAll() {
     setLoading(true);
     const [txRes, chargesRes] = await Promise.all([
-      supabase.from("sanemi_transactions").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      supabase.from("sanemi_transactions").select("*").eq("user_id", userId).order("date", { ascending: false }).order("created_at", { ascending: false }),
       supabase.from("sanemi_recurring_charges").select("*").eq("user_id", userId).order("day_of_month"),
     ]);
-    if (!txRes.error) setTxs(txRes.data ?? []);
-    if (!chargesRes.error) setCharges(chargesRes.data ?? []);
+    const echec = txRes.error ?? chargesRes.error;
+    if (echec) {
+      setErreur(echec.message);
+      setLoading(false);
+      return;
+    }
+    setTxs(txRes.data ?? []);
+    setCharges(chargesRes.data ?? []);
+    try {
+      setBudget(await chargerBudget(userId, txRes.data ?? [], chargesRes.data ?? []));
+      setErreur(null);
+    } catch (e) {
+      setErreur((e as Error).message);
+    }
     setLoading(false);
   }
 
@@ -175,13 +195,13 @@ export function FinanceSection({ userId }: { userId: string }) {
   const filteredTxs = useMemo(() => {
     const start = periodStart(period);
     if (!start) return txs;
-    return txs.filter((t) => new Date(t.created_at) >= start);
+    return txs.filter((t) => new Date(`${jourDe(t)}T00:00:00`) >= start);
   }, [txs, period]);
 
   const totals = useMemo(() => {
-    const rev = filteredTxs.filter((t) => t.type === "revenu").reduce((s, t) => s + Number(t.amount), 0);
-    const dep = filteredTxs.filter((t) => t.type === "depense").reduce((s, t) => s + Number(t.amount), 0);
-    return { rev, dep, epargne: Math.round(rev * 0.15), dispo: Math.max(0, rev - dep) };
+    const rev = filteredTxs.filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
+    const dep = filteredTxs.filter((t) => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+    return { rev, dep };
   }, [filteredTxs]);
 
   function resetRevForm() {
@@ -191,14 +211,14 @@ export function FinanceSection({ userId }: { userId: string }) {
   }
 
   function resetDepForm() {
-    setDepForm({ label: "", amount: "", category: "besoins" });
+    setDepForm({ label: "", amount: "", category: "nourriture" });
     setEditingId(null);
     setDepOpen(false);
   }
 
   function openEditTx(t: SanemiTransaction) {
     setEditingId(t.id);
-    if (t.type === "revenu") {
+    if (t.type === "income") {
       setRevForm({ source: t.source ?? t.label ?? "", amount: String(t.amount), type: t.rev_type ?? "prevu" });
       setRevOpen(true);
     } else {
@@ -209,7 +229,9 @@ export function FinanceSection({ userId }: { userId: string }) {
 
   async function deleteTx(id: string) {
     setTxs((prev) => prev.filter((t) => t.id !== id));
-    await supabase.from("sanemi_transactions").delete().eq("id", id);
+    const { error } = await supabase.from("sanemi_transactions").delete().eq("id", id);
+    await loadAll();
+    if (error) setErreur(error.message);
   }
 
   async function saveRevenu() {
@@ -222,12 +244,13 @@ export function FinanceSection({ userId }: { userId: string }) {
         .eq("id", editingId);
     } else {
       await supabase.from("sanemi_transactions").insert({
-        type: "revenu",
+        type: "income",
+        date: todayStr(),
         label: revForm.source,
         source: revForm.source,
         amount,
         rev_type: revForm.type,
-        category: "revenu",
+        category: "autre_in",
         user_id: userId,
       });
     }
@@ -245,7 +268,8 @@ export function FinanceSection({ userId }: { userId: string }) {
         .eq("id", editingId);
     } else {
       await supabase.from("sanemi_transactions").insert({
-        type: "depense",
+        type: "expense",
+        date: todayStr(),
         label: depForm.label,
         amount,
         category: depForm.category,
@@ -272,16 +296,41 @@ export function FinanceSection({ userId }: { userId: string }) {
     setChargeOpen(false);
   }
 
+  function ligneDuMois(c: SanemiRecurringCharge) {
+    return budget?.prevues.find((p) => p.source_charge_id === c.id && p.mois === currentMonthKey());
+  }
+
+  // Comme dans Budget : la dépense et la ligne « à payer » du mois sont liées,
+  // pour que la charge ne soit jamais comptée deux fois.
   async function markChargePaid(c: SanemiRecurringCharge) {
-    const month = currentMonthKey();
-    await supabase.from("sanemi_transactions").insert({
-      type: "depense",
-      label: c.label,
-      amount: c.amount,
-      category: c.category,
-      user_id: userId,
-    });
-    await supabase.from("sanemi_recurring_charges").update({ last_paid_month: month }).eq("id", c.id);
+    if (!budget) return;
+    const mois = currentMonthKey();
+    const ligne = ligneDuMois(c);
+    const montant = ligne?.montant ?? montantCharge(versCharge(c), mois);
+    const reste = montant - (ligne?.montant_paye ?? 0);
+    if (ligne?.paye || reste <= 0) return;
+    const { data: tx, error } = await supabase
+      .from("sanemi_transactions")
+      .insert({ type: "expense", date: todayStr(), label: c.label, amount: reste, category: "divers", user_id: userId })
+      .select("id")
+      .single();
+    if (error) return setErreur(error.message);
+    const paiement = { paid: true, montant_paye: montant, transaction_id: tx.id };
+    const { error: errLigne } = ligne
+      ? await supabase.from("sanemi_planned_expenses").update(paiement).eq("id", ligne.id)
+      : await supabase.from("sanemi_planned_expenses").insert({
+          ...paiement,
+          label: c.label,
+          amount: montant,
+          expected_date: echeanceCharge(versCharge(c), mois),
+          mois,
+          source_charge_id: c.id,
+          user_id: userId,
+        });
+    if (errLigne) {
+      await supabase.from("sanemi_transactions").delete().eq("id", tx.id);
+      return setErreur(errLigne.message);
+    }
     await loadAll();
   }
 
@@ -294,7 +343,7 @@ export function FinanceSection({ userId }: { userId: string }) {
     const rows = [
       ["Date", "Type", "Libellé", "Catégorie", "Montant (MAD)"],
       ...filteredTxs.map((t) => [
-        new Date(t.created_at).toLocaleDateString("fr-FR"),
+        new Date(`${jourDe(t)}T00:00:00`).toLocaleDateString("fr-FR"),
         t.type,
         t.label || t.source || "",
         t.category || t.rev_type || "",
@@ -330,6 +379,12 @@ export function FinanceSection({ userId }: { userId: string }) {
         </div>
       </div>
 
+      {erreur && (
+        <p role="alert" className="mb-4 rounded-lg border border-red/30 bg-red/10 px-4 py-3 text-sm text-red">
+          Erreur Finance : {erreur}
+        </p>
+      )}
+
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           {PERIODS.map((p) => (
@@ -353,12 +408,14 @@ export function FinanceSection({ userId }: { userId: string }) {
           <div className="font-display text-2xl font-bold">{fmt(totals.dep)}</div>
         </Card>
         <Card>
-          <CardTitle>Épargne (15%)</CardTitle>
-          <div className="font-display text-2xl font-bold text-green">{fmt(totals.epargne)}</div>
+          <CardTitle>Encore à payer ce mois</CardTitle>
+          <div className="font-display text-2xl font-bold">{budget ? fmt(budget.vraiment.aPayer) : "—"}</div>
         </Card>
         <Card>
-          <CardTitle>Disponible</CardTitle>
-          <div className="font-display text-2xl font-bold text-teal">{fmt(totals.dispo)}</div>
+          <CardTitle>Je peux dépenser</CardTitle>
+          <div className={`font-display text-2xl font-bold ${budget && budget.vraiment.vraiment < 0 ? "text-red" : "text-teal"}`}>
+            {budget ? fmt(budget.vraiment.vraiment) : "—"}
+          </div>
         </Card>
       </div>
 
@@ -394,7 +451,7 @@ export function FinanceSection({ userId }: { userId: string }) {
               <Empty>Aucune charge fixe enregistrée</Empty>
             ) : (
               charges.map((c) => {
-                const paidThisMonth = c.last_paid_month === monthKey;
+                const paidThisMonth = budget?.prevues.some((p) => p.source_charge_id === c.id && p.mois === monthKey && p.paye) ?? false;
                 return (
                   <div key={c.id} className="flex items-center gap-2.5 border-b border-border py-2.5 last:border-none">
                     <div className="flex-1">
@@ -406,7 +463,7 @@ export function FinanceSection({ userId }: { userId: string }) {
                         <Badge tone={paidThisMonth ? "green" : "amber"}>{paidThisMonth ? "Payé ce mois" : "À payer"}</Badge>
                       </div>
                     </div>
-                    <div className="font-mono text-sm font-medium">{fmt(Number(c.amount))}</div>
+                    <div className="font-mono text-sm font-medium">{fmt(ligneDuMois(c)?.montant ?? montantCharge(versCharge(c), monthKey))}</div>
                     {!paidThisMonth && (
                       <Button size="sm" onClick={() => markChargePaid(c)}>
                         Payer
@@ -422,7 +479,7 @@ export function FinanceSection({ userId }: { userId: string }) {
           </Card>
 
           <AccountsCard />
-          <PlannedExpensesCard userId={userId} />
+          <PlannedExpensesCard key={budget?.prevues.map((p) => `${p.id}${p.paye}`).join()} userId={userId} onChanged={loadAll} />
         </div>
 
         <div className="flex flex-col gap-3.5">
@@ -453,22 +510,22 @@ export function FinanceSection({ userId }: { userId: string }) {
                     <div className="text-sm">{t.label || t.source || "—"}</div>
                     <div className="mt-1 flex gap-1">
                       <span className="rounded bg-surface-3 px-1.5 py-0.5 text-[10px] text-ink-muted">
-                        {t.category || t.rev_type || "—"}
+                        {t.category ? nomCategorie(t.category) : t.rev_type || "—"}
                       </span>
-                      <span className="text-[10px] text-ink-dim">{new Date(t.created_at).toLocaleDateString("fr-FR")}</span>
+                      <span className="text-[10px] text-ink-dim">{new Date(`${jourDe(t)}T00:00:00`).toLocaleDateString("fr-FR")}</span>
                       {t.related_order_id && (
                         <span className="rounded bg-surface-3 px-1.5 py-0.5 text-[10px] text-ink-muted">Facturation</span>
                       )}
                     </div>
                   </div>
-                  <div className={`font-mono text-sm font-medium ${t.type === "revenu" ? "text-green" : "text-red"}`}>
-                    {t.type === "revenu" ? "+" : "-"}
+                  <div className={`font-mono text-sm font-medium ${t.type === "income" ? "text-green" : "text-red"}`}>
+                    {t.type === "income" ? "+" : "-"}
                     {fmt(Number(t.amount))}
                   </div>
                   <button onClick={() => openEditTx(t)} className="cursor-pointer px-1 text-ink-dim hover:text-ink">
                     ✎
                   </button>
-                  <button onClick={() => deleteTx(t.id)} className="cursor-pointer px-1 text-ink-dim hover:text-red">
+                  <button aria-label="Supprimer" onClick={() => deleteTx(t.id)} className="cursor-pointer px-1 text-ink-dim hover:text-red">
                     ✕
                   </button>
                 </div>
@@ -530,9 +587,14 @@ export function FinanceSection({ userId }: { userId: string }) {
           </Field>
           <Field label="Catégorie">
             <select value={depForm.category} onChange={(e) => setDepForm({ ...depForm, category: e.target.value })} className={inputClass}>
-              <option value="besoins">Besoins</option>
-              <option value="projets">Projets</option>
-              <option value="liberte">Liberté</option>
+              {!CATEGORIES.some((c) => c.id === depForm.category) && (
+                <option value={depForm.category}>{nomCategorie(depForm.category)}</option>
+              )}
+              {CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nom}
+                </option>
+              ))}
             </select>
           </Field>
         </div>

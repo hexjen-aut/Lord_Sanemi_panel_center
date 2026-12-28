@@ -28,12 +28,13 @@ export interface SanemiObjective {
 export interface SanemiTransaction {
   id: string;
   user_id: string;
-  type: "revenu" | "depense";
+  type: "income" | "expense";
+  date: string | null;
   label: string;
   source?: string;
   amount: number;
   rev_type?: "prevu" | "imprévu";
-  category: "besoins" | "projets" | "liberte" | "revenu";
+  category: string;
   related_order_id: string | null;
   created_at: string;
 }
@@ -276,6 +277,7 @@ export interface SanemiPlannedExpense {
   expected_date: string;
   note: string | null;
   paid: boolean;
+  montant_paye: number;
   created_at: string;
 }
 
