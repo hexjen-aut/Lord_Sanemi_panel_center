@@ -24,9 +24,9 @@ export function WennaStats() {
   if (!wennaSupabase || !stats) return null;
 
   return (
-    <div className="mb-2.5 flex gap-3 text-[11px] text-ink-muted">
+    <div className="flex gap-4 text-[15px] text-ink-muted">
       <span>
-        <strong className="text-ink">{stats.vendeurs}</strong> vendeurs actifs
+        <strong className="text-ink">{stats.vendeurs}</strong> vendeurs sur WennaShop
       </span>
       <span>
         <strong className="text-ink">{stats.produits}</strong> produits en ligne

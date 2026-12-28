@@ -2,22 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { BASE_PROJECTS, PROJECT_NAMES } from "@/lib/constants";
-import type { ProjectKey, SanemiObjective, SanemiTask } from "@/lib/types";
+import { PROJECT_NAMES } from "@/lib/constants";
+import type { ProjectKey, SanemiObjective } from "@/lib/types";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Modal, Field, inputClass } from "@/components/ui/Modal";
-import { Loader } from "./PlanningSection";
-import { WennaStats } from "./WennaStats";
+import { Loader, Empty } from "./PlanningSection";
 
 const URGENCE_TONE = { critique: "red", haute: "orange", normale: "amber" } as const;
 const PROJECT_OPTIONS: ProjectKey[] = ["wenna", "myria", "hexjen", "fixi"];
 
 export function ProjectsSection({ userId }: { userId: string }) {
   const [objectives, setObjectives] = useState<SanemiObjective[]>([]);
-  const [tasks, setTasks] = useState<SanemiTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({
@@ -43,11 +41,6 @@ export function ProjectsSection({ userId }: { userId: string }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadObjectives();
-    supabase
-      .from("sanemi_tasks")
-      .select("*")
-      .eq("user_id", userId)
-      .then(({ data }) => setTasks(data ?? []));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
@@ -72,8 +65,8 @@ export function ProjectsSection({ userId }: { userId: string }) {
     <div className="animate-fade-in">
       <div className="mb-5 flex items-center justify-between">
         <div>
-          <div className="font-display text-xl font-extrabold">Projets</div>
-          <div className="text-xs text-ink-muted">Priorités & objectifs</div>
+          <div className="font-display text-xl font-extrabold">Objectifs</div>
+          <div className="text-xs text-ink-muted">Où tu veux arriver, projet par projet</div>
         </div>
         <Button size="sm" variant="primary" onClick={() => setModalOpen(true)}>
           + Objectif
@@ -81,15 +74,17 @@ export function ProjectsSection({ userId }: { userId: string }) {
       </div>
 
       <Card className="mb-4">
-        <CardTitle>Tableau de priorités</CardTitle>
+        <CardTitle>Tes objectifs</CardTitle>
         {loading ? (
           <Loader />
+        ) : objectives.length === 0 ? (
+          <Empty>Aucun objectif pour l&apos;instant</Empty>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse text-sm">
+            <table className="w-full min-w-[460px] border-collapse text-sm">
               <thead>
                 <tr>
-                  {["#", "Projet", "Focus", "Urgence", "Avancement"].map((h) => (
+                  {["Projet", "Objectif", "Urgence", "Avancement"].map((h) => (
                     <th
                       key={h}
                       className="border-b border-border px-2.5 py-2 text-left font-display text-[10px] font-bold uppercase tracking-wide text-ink-muted"
@@ -100,23 +95,8 @@ export function ProjectsSection({ userId }: { userId: string }) {
                 </tr>
               </thead>
               <tbody>
-                {BASE_PROJECTS.map((p, i) => (
-                  <tr key={p.key} className="hover:bg-surface-2">
-                    <td className="border-b border-border px-2.5 py-2.5 font-mono text-ink-muted">{i + 1}</td>
-                    <td className="border-b border-border px-2.5 py-2.5 font-display font-bold">{p.name}</td>
-                    <td className="border-b border-border px-2.5 py-2.5 text-xs text-ink-muted">{p.focus}</td>
-                    <td className="border-b border-border px-2.5 py-2.5">
-                      <Badge tone={URGENCE_TONE[p.urgence]}>{p.urgence}</Badge>
-                    </td>
-                    <td className="min-w-24 border-b border-border px-2.5 py-2.5">
-                      <ProgressBar value={p.progress} />
-                      <span className="text-[11px] text-ink-muted">{p.progress}%</span>
-                    </td>
-                  </tr>
-                ))}
                 {objectives.map((o) => (
                   <tr key={o.id} className="hover:bg-surface-2">
-                    <td className="border-b border-border px-2.5 py-2.5 font-mono text-ink-dim">+</td>
                     <td className="border-b border-border px-2.5 py-2.5">{PROJECT_NAMES[o.project]}</td>
                     <td className="border-b border-border px-2.5 py-2.5 text-xs text-ink-muted">{o.title}</td>
                     <td className="border-b border-border px-2.5 py-2.5">
@@ -133,33 +113,6 @@ export function ProjectsSection({ userId }: { userId: string }) {
           </div>
         )}
       </Card>
-
-      <div className="grid gap-3.5 sm:grid-cols-2">
-        {BASE_PROJECTS.map((p) => {
-          const myObjectives = objectives.filter((o) => o.project === p.key);
-          const myTasks = tasks.filter((t) => t.project === p.key);
-          return (
-            <Card key={p.key} accent={p.key === "wenna"}>
-              <div className="mb-2.5 flex items-center justify-between">
-                <div className="font-display text-lg font-bold">{p.name}</div>
-                <Badge tone={URGENCE_TONE[p.urgence]}>{p.urgence}</Badge>
-              </div>
-              <ProgressBar value={p.progress} height={5} />
-              <div className="mb-2.5 mt-1.5 text-[11px] text-ink-muted">
-                {p.progress}% · {p.focus}
-              </div>
-              {p.key === "wenna" && <WennaStats />}
-              <div className="my-3.5 h-px bg-border" />
-              {myObjectives.map((o) => (
-                <div key={o.id} className="border-b border-border py-1 text-xs last:border-none">
-                  ↳ {o.title}
-                </div>
-              ))}
-              <div className="mt-1.5 text-[11px] text-ink-dim">{myTasks.length} tâche(s)</div>
-            </Card>
-          );
-        })}
-      </div>
 
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Nouvel objectif">
         <Field label="Projet">
@@ -198,9 +151,9 @@ export function ProjectsSection({ userId }: { userId: string }) {
               onChange={(e) => setForm({ ...form, urgence: e.target.value as SanemiObjective["urgence"] })}
               className={inputClass}
             >
-              <option value="critique">🔴 Critique</option>
-              <option value="haute">🟠 Haute</option>
-              <option value="normale">🟡 Normale</option>
+              <option value="critique">Critique</option>
+              <option value="haute">Haute</option>
+              <option value="normale">Normale</option>
             </select>
           </Field>
         </div>

@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/Button";
 import { Modal, Field, inputClass } from "@/components/ui/Modal";
 import { Loader, Empty } from "./PlanningSection";
 
-const MOOD_EMOJIS = ["", "😩", "😕", "😐", "🙂", "🔥"];
 
 export function JournalSection({ userId }: { userId: string }) {
   const [entries, setEntries] = useState<SanemiJournalEntry[]>([]);
@@ -56,6 +55,16 @@ export function JournalSection({ userId }: { userId: string }) {
     setModalOpen(false);
   }
 
+  // Le bilan du jour se complète : sans ce préremplissage, une deuxième saisie
+  // dans la journée effaçait la première.
+  function ouvrir() {
+    const e = entries.find((x) => x.date === todayStr());
+    setHumeur(e?.humeur ?? 3);
+    setEnergie(e?.energie_demain ?? 3);
+    setForm({ realisations: e?.realisations ?? "", blocages: e?.blocages ?? "", idee: e?.idee_du_jour ?? "", note: e?.note_libre ?? "" });
+    setModalOpen(true);
+  }
+
   return (
     <div className="animate-fade-in">
       <div className="mb-5 flex items-center justify-between">
@@ -63,8 +72,8 @@ export function JournalSection({ userId }: { userId: string }) {
           <div className="font-display text-xl font-extrabold">Journal de Bord</div>
           <div className="text-xs text-ink-muted">Bilan quotidien structuré</div>
         </div>
-        <Button size="sm" variant="primary" onClick={() => setModalOpen(true)}>
-          + Entrée du jour
+        <Button size="sm" variant="primary" onClick={ouvrir}>
+          Bilan du jour
         </Button>
       </div>
 
@@ -85,15 +94,14 @@ export function JournalSection({ userId }: { userId: string }) {
                   })}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-lg">{MOOD_EMOJIS[e.humeur] || "😐"}</span>
                   <Badge tone={e.humeur >= 4 ? "green" : e.humeur <= 2 ? "red" : "amber"}>{e.humeur}/5</Badge>
                   <Badge tone="blue">demain: {e.energie_demain}/5</Badge>
                 </div>
               </div>
-              {e.realisations && <JournalRow label="✓ Réalisations" text={e.realisations} />}
-              {e.blocages && <JournalRow label="⚡ Blocages" text={e.blocages} muted />}
-              {e.idee_du_jour && <JournalRow label="💡 Idée" text={e.idee_du_jour} accent />}
-              {e.note_libre && <JournalRow label="📝 Note libre" text={e.note_libre} muted />}
+              {e.realisations && <JournalRow label="Réalisations" text={e.realisations} />}
+              {e.blocages && <JournalRow label="Blocages" text={e.blocages} muted />}
+              {e.idee_du_jour && <JournalRow label="Idée" text={e.idee_du_jour} accent />}
+              {e.note_libre && <JournalRow label="Note libre" text={e.note_libre} muted />}
             </div>
           ))}
         </div>
@@ -110,7 +118,7 @@ export function JournalSection({ userId }: { userId: string }) {
                   humeur === v ? "border-orange bg-orange/10 text-orange" : "border-border-strong text-ink-muted"
                 }`}
               >
-                {MOOD_EMOJIS[v]} {v}
+                {v}
               </button>
             ))}
           </div>

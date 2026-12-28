@@ -301,12 +301,39 @@ export interface SanemiAccountTransaction {
 }
 
 export type SectionId =
-  | "planning"
+  | "accueil"
+  | "argent"
+  | "noter"
   | "projets"
-  | "finance"
-  | "idees"
-  | "journal"
+  | "carnet"
+  | "roue"
+  | "tout"
+  | "semaine"
+  | "finances"
+  | "objectifs"
+  | "bilans"
+  | "rappels"
   | "clients"
   | "facturation"
-  | "patterns"
-  | "rappels";
+  | "patterns";
+
+export interface SanemiProjet {
+  id: string;
+  user_id: string;
+  cle: string;
+  nom: string;
+  statut: "actif" | "pause" | "termine";
+  avancement: number;
+  prochaine_action: string | null;
+  notes: string | null;
+  ordre: number;
+}
+
+export interface SanemiSession {
+  id: string;
+  projet_id: string | null;
+  date: string;
+  titre: string;
+  resume: string | null;
+  prochaine_etape: string | null;
+}

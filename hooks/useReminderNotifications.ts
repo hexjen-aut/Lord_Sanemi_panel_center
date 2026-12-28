@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 type Support = "unsupported" | NotificationPermission;
 
 const POLL_MS = 30_000;
+const CLE = "sanemi-rappels-vus";
 
 export function useReminderNotifications(userId: string) {
   const [permission, setPermission] = useState<Support>("unsupported");
@@ -25,20 +26,29 @@ export function useReminderNotifications(userId: string) {
   }
 
   useEffect(() => {
-    if (permission !== "granted") return;
+    if (permission !== "granted" || !("serviceWorker" in navigator)) return;
+    try {
+      shown.current = new Set(JSON.parse(localStorage.getItem(CLE) ?? "[]"));
+    } catch {
+      // liste illisible : on repart de zéro
+    }
 
     async function checkDue() {
       const { data } = await supabase
         .from("sanemi_reminders")
         .select("*")
         .eq("user_id", userId)
+        .gte("remind_at", new Date(Date.now() - 86400000).toISOString())
         .lte("remind_at", new Date().toISOString())
         .order("remind_at", { ascending: true });
 
       for (const reminder of data ?? []) {
         if (shown.current.has(reminder.id)) continue;
         shown.current.add(reminder.id);
-        new Notification(reminder.title, { body: reminder.message || "Rappel Sanemi OS" });
+        localStorage.setItem(CLE, JSON.stringify([...shown.current].slice(-200)));
+        // `new Notification` est interdit sur Android : il faut passer par le service worker.
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification(reminder.title, { body: reminder.message || "Rappel Sanemi OS", tag: reminder.id, icon: "/icon-192.png" });
       }
     }
 

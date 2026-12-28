@@ -30,7 +30,7 @@ export function SignIn() {
           S
         </div>
         <div className="font-display text-2xl font-extrabold">Sanemi OS</div>
-        <div className="mb-7 mt-1 text-sm text-ink-muted">Centre de commandement personnel</div>
+        <div className="mb-7 mt-1 text-sm text-ink-muted">Ton tableau de bord</div>
 
         <div className="mb-3 text-left">
           <label className="mb-1 block text-xs text-ink-muted">Email</label>
@@ -49,15 +49,15 @@ export function SignIn() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && signIn()}
-            className={`${inputClass} pr-11`}
+            className={`${inputClass} pr-20`}
             placeholder="••••••••••"
           />
           <button
             type="button"
             onClick={() => setShowPwd((v) => !v)}
-            className="absolute bottom-2.5 right-3 text-ink-muted cursor-pointer"
+            className="absolute bottom-3 right-3 text-sm text-ink-muted cursor-pointer"
           >
-            {showPwd ? "🙈" : "👁"}
+            {showPwd ? "Masquer" : "Voir"}
           </button>
         </div>
 
@@ -68,9 +68,9 @@ export function SignIn() {
           disabled={loading}
           className="w-full rounded-lg bg-orange py-3 font-display font-bold text-black transition-colors hover:bg-orange-dark hover:text-white disabled:opacity-60"
         >
-          {loading ? "Connexion..." : "Accéder au dashboard →"}
+          {loading ? "Connexion..." : "Entrer"}
         </button>
-        <div className="mt-4 text-[11px] text-ink-dim">Accès privé · Sanemi OS v3</div>
+        <div className="mt-4 text-[11px] text-ink-dim">Accès privé</div>
       </div>
     </div>
   );

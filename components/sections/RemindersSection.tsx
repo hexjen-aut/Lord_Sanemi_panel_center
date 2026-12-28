@@ -108,7 +108,7 @@ export function RemindersSection({
                 <div className="flex-1">
                   <div className="text-sm font-medium">{r.title}</div>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <Badge>📧 email</Badge>
+                    <Badge>email</Badge>
                     <Badge tone={PROJECT_COLORS[r.related_project]}>{PROJECT_NAMES[r.related_project]}</Badge>
                     <span className="text-[11px] text-ink-dim">
                       {date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}

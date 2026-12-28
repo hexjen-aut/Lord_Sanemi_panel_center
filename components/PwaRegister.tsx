@@ -61,7 +61,7 @@ export function PwaRegister() {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border border-orange bg-surface-1 py-2 pl-4 pr-2 text-sm"
+      className="fixed inset-x-4 bottom-[calc(92px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border border-orange bg-surface-1 py-2 pl-4 pr-2 text-sm"
     >
       <span>{echec ? "Pas de réseau, réessaie plus tard" : "Nouvelle version disponible"}</span>
       <button

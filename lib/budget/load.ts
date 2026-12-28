@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { ceQueJePeuxVraimentDepenser, type Vraiment } from "./argent";
+import { ceQueJePeuxVraimentDepenser, echeancesAPayer, type Du, type Vraiment } from "./argent";
 import type { ChargeRecurrente, DepensePrevue, EntreePrevue, Op, Pret, Tranche } from "./types";
 
 // Lit les mêmes tables que l'app Budget et applique le même calcul : les deux
@@ -46,6 +46,7 @@ export const versCharge = (d: any): ChargeRecurrente => ({
 export interface DonneesBudget {
   prevues: DepensePrevue[];
   vraiment: Vraiment;
+  dus: Du[];
 }
 
 export async function chargerBudget(userId: string, txs: any[], charges: any[]): Promise<DonneesBudget> {
@@ -61,16 +62,14 @@ export async function chargerBudget(userId: string, txs: any[], charges: any[]):
 
   const [prets, tranches, planned, entrees] = res.map((r) => (r.data ?? []) as any[]);
   const prevues = planned.map(versPrevue);
-  const vraiment = ceQueJePeuxVraimentDepenser(
-    {
+  const donnees = {
       ops: txs.map(versOp),
       prets: prets.map((p): Pret => ({ ...p, montant: Number(p.montant) || 0, rembourse: Number(p.rembourse) || 0 })),
       tranches: tranches.map((t): Tranche => ({ ...t, montant: Number(t.montant) || 0, montant_paye: Number(t.montant_paye) || 0 })),
       prevues,
       charges: charges.map(versCharge),
       entrees: entrees.map((e): EntreePrevue => ({ ...e, montant: Number(e.montant) || 0 })),
-    },
-    new Date()
-  );
-  return { prevues, vraiment };
+  };
+  const ref = new Date();
+  return { prevues, vraiment: ceQueJePeuxVraimentDepenser(donnees, ref), dus: echeancesAPayer(donnees, ref) };
 }

@@ -3,8 +3,11 @@ export function dayOfWeek(d: Date = new Date()): number {
 }
 
 export function weekNumber(d: Date): number {
+  // Semaines du lundi au dimanche, comme dayOfWeek.
   const start = new Date(d.getFullYear(), 0, 1);
-  return Math.ceil(((d.getTime() - start.getTime()) / 86400000 + start.getDay() + 1) / 7);
+  const jour = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const jours = Math.round((jour.getTime() - start.getTime()) / 86400000);
+  return Math.floor((jours + dayOfWeek(start)) / 7) + 1;
 }
 
 export function todayStr(): string {

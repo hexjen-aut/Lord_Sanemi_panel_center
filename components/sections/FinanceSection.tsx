@@ -18,10 +18,10 @@ import { AccountsCard } from "./finance/AccountsCard";
 import { PlannedExpensesCard } from "./finance/PlannedExpensesCard";
 
 const RULES = [
-  { key: "besoins", pct: 0.5, label: "🏠 Besoins — 50%", desc: "Loyer, nourriture, transport, téléphone", tone: "green" as const },
-  { key: "projets", pct: 0.3, label: "📈 Projets — 30%", desc: "WennaShop, Myria, Hexjen, outils", tone: "orange" as const },
-  { key: "epargne", pct: 0.15, label: "💰 Épargne — 15%", desc: "Fonds de secours · 3 mois minimum", tone: "amber" as const },
-  { key: "liberte", pct: 0.05, label: "🎯 Liberté — 5%", desc: "Sorties, plaisirs, impulsions maîtrisées", tone: "teal" as const },
+  { key: "besoins", pct: 0.5, label: "Besoins, 50 %", desc: "Loyer, nourriture, transport, téléphone", tone: "green" as const },
+  { key: "projets", pct: 0.3, label: "Projets, 30 %", desc: "WennaShop, Myria, Hexjen, outils", tone: "orange" as const },
+  { key: "epargne", pct: 0.15, label: "Épargne, 15 %", desc: "Fonds de secours · 3 mois minimum", tone: "amber" as const },
+  { key: "liberte", pct: 0.05, label: "Liberté, 5 %", desc: "Sorties, plaisirs, impulsions maîtrisées", tone: "teal" as const },
 ];
 
 const PROTOCOL = [

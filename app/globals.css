@@ -3,18 +3,18 @@
 :root {
   --color-orange: #ff6a00;
   --color-orange-dark: #cc5200;
-  --color-black: #0a0a0a;
-  --color-surface-1: #111111;
-  --color-surface-2: #1a1a1a;
-  --color-surface-3: #242424;
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-strong: rgba(255, 255, 255, 0.14);
-  --color-ink: #f0ede8;
-  --color-ink-muted: #8c8880;
-  --color-ink-dim: #48453f;
-  --color-green: #4ade80;
-  --color-red: #f87171;
-  --color-amber: #fbbf24;
+  --color-black: #0c0c0d;
+  --color-surface-1: #141416;
+  --color-surface-2: #19191c;
+  --color-surface-3: #232327;
+  --color-border: #2a2a2e;
+  --color-border-strong: #3a3a3f;
+  --color-ink: #f4f3f1;
+  --color-ink-muted: #a8a6a3;
+  --color-ink-dim: #918f94;
+  --color-green: #9ad9b8;
+  --color-red: #ffa99b;
+  --color-amber: #ffc27a;
   --color-blue: #60a5fa;
   --color-teal: #2dd4bf;
   --color-purple: #a78bfa;
@@ -38,9 +38,9 @@
   --color-blue: var(--color-blue);
   --color-teal: var(--color-teal);
   --color-purple: var(--color-purple);
-  --font-sans: var(--font-dm-sans);
-  --font-display: var(--font-syne);
-  --font-mono: var(--font-dm-mono);
+  --font-sans: var(--font-archivo);
+  --font-display: var(--font-archivo);
+  --font-mono: var(--font-archivo);
 }
 
 * {
@@ -48,6 +48,7 @@
 }
 
 body {
+  overscroll-behavior: none;
   background: var(--color-black);
 }
 
@@ -74,6 +75,123 @@ body {
 
 .animate-fade-in {
   animation: fade-in 0.15s ease;
+}
+
+.font-display {
+  font-stretch: 84%;
+}
+
+.titre {
+  font-size: 40px;
+  line-height: 1.05;
+  font-weight: 800;
+  font-stretch: 78%;
+}
+
+.sous-titre {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 700;
+  font-stretch: 88%;
+}
+
+.monte {
+  animation: monte 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.descend {
+  animation: descend 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.pousse {
+  transform-origin: left;
+  animation: pousse 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.pop {
+  animation: pop 0.5s ease-out backwards;
+}
+.onde {
+  opacity: 0;
+  transform: scale(1.25);
+  animation: onde 0.8s ease-out;
+}
+.eclat {
+  opacity: 0;
+  animation-name: eclat;
+  animation-timing-function: cubic-bezier(0.12, 0.7, 0.3, 1);
+}
+
+@keyframes monte {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes descend {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes pousse {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes onde {
+  from {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+}
+@keyframes eclat {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+}
+@keyframes tic {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  40% {
+    transform: rotate(-22deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:active:not(:disabled),
+  a:active {
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-orange);
+  outline-offset: 2px;
 }
 
 @media print {

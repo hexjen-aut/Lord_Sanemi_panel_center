@@ -19,7 +19,7 @@ const FILTERS: { key: string; label: string }[] = [
   { key: "hexjen", label: "Hexjen" },
   { key: "fixi", label: "Fixi" },
   { key: "general", label: "Général" },
-  { key: "starred", label: "⭐ Favorites" },
+  { key: "starred", label: "Favorites" },
 ];
 
 const PROJECT_OPTIONS: ProjectKey[] = ["general", "wenna", "myria", "hexjen", "fixi"];
@@ -195,9 +195,9 @@ export function IdeasSection({ userId }: { userId: string }) {
                 <div className="font-display text-sm font-bold">{i.title}</div>
                 <button
                   onClick={() => toggleStar(i.id, !i.is_starred)}
-                  className={`shrink-0 cursor-pointer px-1 ${i.is_starred ? "text-amber" : "text-ink-dim"}`}
+                  className={`shrink-0 cursor-pointer px-1 text-sm ${i.is_starred ? "text-amber" : "text-ink-dim"}`}
                 >
-                  {i.is_starred ? "⭐" : "☆"}
+                  {i.is_starred ? "Favori" : "Garder"}
                 </button>
               </div>
               <div className="mb-2 text-xs leading-relaxed text-ink-muted">{i.content}</div>
@@ -207,7 +207,7 @@ export function IdeasSection({ userId }: { userId: string }) {
                 </audio>
               )}
               <div className="mb-1.5 flex items-center justify-between">
-                <Badge tone={PROJECT_COLORS[i.project]}>{PROJECT_NAMES[i.project]}</Badge>
+                <Badge tone={PROJECT_COLORS[i.project]}>{PROJECT_NAMES[i.project] ?? i.project}</Badge>
                 <Badge tone={i.status === "nouvelle" ? "orange" : i.status === "en_cours" ? "green" : "muted"}>
                   {i.status}
                 </Badge>
@@ -324,7 +324,7 @@ export function IdeasSection({ userId }: { userId: string }) {
                 className="flex-1"
                 onClick={recording ? stopRecording : startRecording}
               >
-                {recording ? "⏹ Arrêter" : "🎙 Enregistrer"}
+                {recording ? "⏹ Arrêter" : "Enregistrer"}
               </Button>
               <label className="flex cursor-pointer items-center rounded-lg border border-border-strong bg-surface-2 px-3 text-xs text-ink-muted hover:text-ink">
                 Importer
@@ -339,7 +339,7 @@ export function IdeasSection({ userId }: { userId: string }) {
           )}
         </Field>
         <Button variant="primary" className="w-full" onClick={saveIdea}>
-          Capturer ✦
+          Capturer 
         </Button>
       </Modal>
     </div>

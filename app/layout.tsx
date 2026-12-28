@@ -1,28 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Syne, DM_Sans, DM_Mono } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { PwaRegister } from "@/components/PwaRegister";
+import { BandeauEchec } from "@/components/os/Effets";
 import "./globals.css";
 
-const syne = Syne({
-  variable: "--font-syne",
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
-});
-
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-});
-
-const dmMono = DM_Mono({
-  variable: "--font-dm-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
-  title: "Sanemi OS — Centre de commandement",
+  title: "Sanemi OS",
   description: "Dashboard personnel de Lord Sanemi — Hexjen Conceptions",
   appleWebApp: {
     title: "Sanemi OS",
@@ -37,17 +26,19 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ff6a00",
+  themeColor: "#0c0c0d",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${syne.variable} ${dmSans.variable} ${dmMono.variable} h-full`}
+      className={`${archivo.variable} h-full`}
     >
       <body className="min-h-full bg-black text-ink font-sans antialiased">
         <PwaRegister />
+        <BandeauEchec />
         {children}
       </body>
     </html>

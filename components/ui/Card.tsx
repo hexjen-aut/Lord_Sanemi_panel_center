@@ -13,7 +13,7 @@ export function Card({
     <div
       className={`rounded-2xl border p-5 ${
         accent
-          ? "border-orange/25 bg-gradient-to-br from-orange/[0.06] to-surface-1"
+          ? "border-orange/40 bg-surface-1"
           : "border-border bg-surface-1"
       } ${className}`}
     >
@@ -24,7 +24,7 @@ export function Card({
 
 export function CardTitle({ children }: { children: ReactNode }) {
   return (
-    <div className="mb-3 font-display text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+    <div className="mb-3 font-display text-[17px] font-bold text-ink">
       {children}
     </div>
   );
